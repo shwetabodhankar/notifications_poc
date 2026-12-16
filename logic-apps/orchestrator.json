@@ -10,14 +10,14 @@
       "type": "string",
       "defaultValue": "https://mngenvmcap628198.sharepoint.com/sites/demosite",
       "metadata": {
-        "description": "SharePoint site hosting routing-rules.json"
+        "description": "SharePoint site hosting the routing rules list"
       }
     },
-    "sharePointRulesFilePath": {
+    "sharePointRulesListId": {
       "type": "string",
-      "defaultValue": "/Shared Documents/routing-rules.json",
+      "defaultValue": "d65d5f16-b5d4-499e-bb16-baa6aac5ac0b",
       "metadata": {
-        "description": "Site-relative path to routing-rules.json"
+        "description": "ID of the SharePoint routing rules list"
       }
     },
     "dispatcherCallbackUrl": {
@@ -159,10 +159,10 @@
                     "areaPath": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['System.AreaPath'], triggerBody()?['resource']?['fields']?['System.AreaPath'], '')",
                     "assignedTo": "@{coalesce(triggerBody()?['resource']?['revision']?['fields']?['System.AssignedTo'], triggerBody()?['resource']?['fields']?['System.AssignedTo'], '')}",
                     "priority": "@concat('P', string(coalesce(triggerBody()?['resource']?['revision']?['fields']?['Microsoft.VSTS.Common.Priority'], triggerBody()?['resource']?['fields']?['Microsoft.VSTS.Common.Priority'], 4)))",
-                    "product": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.Product'], triggerBody()?['resource']?['fields']?['Custom.Product'], 'Unknown')",
-                    "productFamily": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.ProductFamily'], triggerBody()?['resource']?['fields']?['Custom.ProductFamily'], '')",
-                    "isCyberSecurity": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IsCyberSecurity'], triggerBody()?['resource']?['fields']?['Custom.IsCyberSecurity'], false)",
-                    "isHotfix": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IsHotfix'], triggerBody()?['resource']?['fields']?['Custom.IsHotfix'], false)",
+                    "product": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IMSProduct'], triggerBody()?['resource']?['fields']?['Custom.IMSProduct'], 'Unknown')",
+                    "productLine": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IMSProductLine'], triggerBody()?['resource']?['fields']?['Custom.IMSProductLine'], '')",
+                    "isCyberSecurity": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IMSCybersecurity'], triggerBody()?['resource']?['fields']?['Custom.IMSCybersecurity'], false)",
+                    "isHotfix": "@coalesce(triggerBody()?['resource']?['revision']?['fields']?['Custom.IMSHotfix'], triggerBody()?['resource']?['fields']?['Custom.IMSHotfix'], false)",
                     "adoEventId": "@coalesce(triggerBody()?['id'], guid())"
                   }
                 },
@@ -178,10 +178,11 @@
                       }
                     },
                     "method": "get",
-                    "path": "/datasets/@{encodeURIComponent(encodeURIComponent(parameters('sharePointSiteUrl')))}/GetFileContentByPath",
+                    "path": "/datasets/@{encodeURIComponent(encodeURIComponent(parameters('sharePointSiteUrl')))}/tables/@{encodeURIComponent(encodeURIComponent(parameters('sharePointRulesListId')))}/items",
                     "queries": {
-                      "path": "@parameters('sharePointRulesFilePath')",
-                      "inferContentType": true
+                      "$filter": "Enabled eq 1",
+                      "$orderby": "Priority asc",
+                      "$top": 100
                     },
                     "retryPolicy": {
                       "type": "exponential",
@@ -198,8 +199,8 @@
                     "Load_Routing_Rules": [ "Succeeded" ]
                   },
                   "inputs": {
-                    "from": "@body('Load_Routing_Rules')?['rules']",
-                    "where": "@and(equals(item()?['enabled'], true), or(empty(string(coalesce(item()?['conditions']?['product'], ''))), equals(toLower(string(coalesce(item()?['conditions']?['product'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['product'], ''))))), or(empty(string(coalesce(item()?['conditions']?['priority'], ''))), equals(toLower(string(coalesce(item()?['conditions']?['priority'], ''))), 'any'), equals(string(coalesce(item()?['conditions']?['priority'], '')), string(coalesce(outputs('Compose_WorkItem_Fields')?['priority'], '')))), or(empty(string(coalesce(item()?['conditions']?['areaPath'], ''))), contains(toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['areaPath'], ''))), toLower(string(coalesce(item()?['conditions']?['areaPath'], ''))))), or(empty(string(coalesce(item()?['conditions']?['workItemType'], ''))), equals(toLower(string(coalesce(item()?['conditions']?['workItemType'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['workItemType'], ''))))), or(not(equals(item()?['conditions']?['isCyberSecurity'], true)), equals(coalesce(outputs('Compose_WorkItem_Fields')?['isCyberSecurity'], false), true)), or(not(equals(item()?['conditions']?['isHotfix'], true)), equals(coalesce(outputs('Compose_WorkItem_Fields')?['isHotfix'], false), true)))"
+                    "from": "@body('Load_Routing_Rules')?['value']",
+                    "where": "@and(equals(coalesce(item()?['Enabled'], false), true), or(empty(string(coalesce(item()?['Product'], ''))), equals(toLower(string(coalesce(item()?['Product'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['product'], ''))))), or(empty(string(coalesce(item()?['ProductLine'], ''))), equals(toLower(string(coalesce(item()?['ProductLine'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['productLine'], ''))))), or(empty(string(coalesce(item()?['RulePriority'], ''))), equals(toLower(string(coalesce(item()?['RulePriority'], ''))), 'any'), equals(toLower(string(coalesce(item()?['RulePriority'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['priority'], ''))))), or(empty(string(coalesce(item()?['AreaPath'], ''))), contains(toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['areaPath'], ''))), toLower(string(coalesce(item()?['AreaPath'], ''))))), or(empty(string(coalesce(item()?['WorkItemType'], ''))), equals(toLower(string(coalesce(item()?['WorkItemType'], ''))), toLower(string(coalesce(outputs('Compose_WorkItem_Fields')?['workItemType'], ''))))), or(equals(coalesce(item()?['IsCyberSecurity'], false), false), equals(coalesce(outputs('Compose_WorkItem_Fields')?['isCyberSecurity'], false), true)), or(equals(coalesce(item()?['IsHotfix'], false), false), equals(coalesce(outputs('Compose_WorkItem_Fields')?['isHotfix'], false), true)))"
                   }
                 },
                 "Select_Routing_Decisions": {
@@ -208,11 +209,16 @@
                     "Filter_Matching_Rules": [ "Succeeded" ]
                   },
                   "inputs": {
-                    "from": "@body('Filter_Matching_Rules')",
+                    "from": "@take(body('Filter_Matching_Rules'), 1)",
                     "select": {
-                      "ruleId": "@item()?['id']",
-                      "ruleName": "@item()?['name']",
-                      "routing": "@item()?['routing']"
+                      "ruleId": "@item()?['RuleId']",
+                      "ruleName": "@coalesce(item()?['Title'], item()?['RuleId'])",
+                      "routing": {
+                        "teamsChannelName": "@item()?['TeamsChannelName']",
+                        "teamsTeamId": "@item()?['TeamsTeamId']",
+                        "teamsChannelId": "@item()?['TeamsChannelId']",
+                        "emailGroup": "@item()?['EmailGroup']"
+                      }
                     }
                   }
                 },
@@ -222,9 +228,9 @@
                     "Select_Routing_Decisions": [ "Succeeded" ]
                   },
                   "inputs": {
-                    "matchedRuleCount": "@length(body('Filter_Matching_Rules'))",
+                    "matchedRuleCount": "@length(body('Select_Routing_Decisions'))",
                     "routingDecisions": "@body('Select_Routing_Decisions')",
-                    "scenarios": "@createArray('scenarioA')"
+                    "scenarios": "@json('[]')"
                   }
                 },
                 "Call_Dispatcher": {

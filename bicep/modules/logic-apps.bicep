@@ -13,11 +13,7 @@ param emailNotifierLaName string
 @description('Azure region')
 param location string
 
-@description('SendGrid API key')
-@secure()
-param sendGridApiKey string
-
-@description('Notification from email address')
+@description('Microsoft 365 mailbox used by Microsoft Graph to send notifications')
 param notificationFromEmail string
 
 @description('Azure DevOps organisation base URL, e.g. https://dev.azure.com/myorg')
@@ -32,11 +28,11 @@ param teamsServiceAccountEmail string = 'sbodhankar@MngEnvMCAP628198.onmicrosoft
 @description('Service account email used to authenticate the SharePoint API connection')
 param sharePointServiceAccountEmail string = teamsServiceAccountEmail
 
-@description('SharePoint site hosting routing-rules.json')
+@description('SharePoint site hosting the routing rules list')
 param sharePointSiteUrl string = 'https://mngenvmcap628198.sharepoint.com/sites/demosite'
 
-@description('Site-relative path to routing-rules.json')
-param sharePointRulesFilePath string = '/Shared Documents/routing-rules.json'
+@description('ID of the SharePoint routing rules list')
+param sharePointRulesListId string = 'd65d5f16-b5d4-499e-bb16-baa6aac5ac0b'
 
 @description('Resource tags')
 param tags object = {}
@@ -101,13 +97,13 @@ resource emailNotifierLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
   name: emailNotifierLaName
   location: location
   tags: tags
+  identity: {
+    type: 'SystemAssigned'
+  }
   properties: {
     state: 'Enabled'
     definition: loadJsonContent('../../logic-apps/email-notifier.json')
     parameters: {
-      sendGridApiKey: {
-        value: sendGridApiKey
-      }
       emailFromAddress: {
         value: notificationFromEmail
       }
@@ -223,8 +219,8 @@ resource orchestratorLogicApp 'Microsoft.Logic/workflows@2019-05-01' = {
       sharePointSiteUrl: {
         value: sharePointSiteUrl
       }
-      sharePointRulesFilePath: {
-        value: sharePointRulesFilePath
+      sharePointRulesListId: {
+        value: sharePointRulesListId
       }
       dispatcherCallbackUrl: {
         value: listCallbackUrl(
@@ -270,3 +266,4 @@ output orchestratorEndpoint string = listCallbackUrl(
 output teamsConnectorLogicAppName string = teamsConnectorLaName
 output teamsConnectionName string = teamsConnectionName
 output sharePointConnectionName string = sharePointConnectionName
+output emailNotifierPrincipalId string = emailNotifierLogicApp.identity.principalId
