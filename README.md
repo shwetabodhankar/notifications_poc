@@ -153,6 +153,10 @@ Deploy the development environment:
 
 The deployment is incremental. Re-running it updates existing Logic Apps without deleting SharePoint files or Azure DevOps Service Hooks.
 
+For Windows PowerShell 5.1, use `.\scripts\deploy-5.1.ps1` instead of `.\scripts\deploy.ps1` with the same arguments. This separate version explicitly reads and writes JSON as UTF-8, sends HTTP JSON bodies as UTF-8 bytes, and uses ASCII headings to avoid garbled console text. It addresses encoding-related ARM `InvalidRequestContent` errors without changing the original deployment script.
+
+Bicep compiler warnings are displayed but do not stop deployment when compilation succeeds. If Windows PowerShell reports `NativeCommandError` for a warning during compilation, update `scripts/deploy.ps1` to the latest version and rerun it. Actual Bicep compilation errors still stop deployment.
+
 ## 4. Authorize API Connections
 
 Bicep creates the API connection resources, but an interactive sign-in is required after the first deployment.
